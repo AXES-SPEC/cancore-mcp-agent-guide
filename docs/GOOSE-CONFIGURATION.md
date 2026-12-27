@@ -1,46 +1,80 @@
 # Goose configuration
 
-Goose supports local model providers and MCP extensions. Provider labels and configuration fields can change between releases, so use the current official documentation linked below as the source of truth.
+Goose can use locally installed Ollama models and connect to MCP servers as extensions.
 
-## 1. Start Ollama
+## 1. Configure Ollama as the model provider
 
-Make sure Ollama is running and the model is available:
+First confirm the model is installed:
 
 ```sh
 ollama list
 ```
 
-If needed, start the model once to confirm local inference works:
+Then run:
 
 ```sh
-ollama run qwen2.5:3b
+goose configure
 ```
 
-## 2. Select Ollama in Goose
+Choose **Configure Providers**, select **Ollama**, and use the local Ollama host (normally `http://localhost:11434`). Enter the model identifier `qwen2.5:3b` if Goose does not discover it automatically.
 
-Open Goose's configuration interface and select the Ollama provider. Choose the `qwen2.5:3b` model. If the model is not listed, confirm Ollama is running and that `ollama list` shows the exact model name.
+The Goose documentation notes that locally installed Ollama models appear automatically in the model selector. If the model is not listed, check Ollama is running and enter the model ID manually.
 
-Use the current Goose provider documentation for the correct provider URL, model selection, and any required context-length or tool-calling settings:
+## 2. Add Cancore as a command-line extension
 
-- https://block.github.io/goose/docs/getting-started/providers/
+Run:
 
-## 3. Add Cancore MCP as an extension
+```sh
+goose configure
+```
 
-Use Goose's extension configuration instructions and the current Cancore MCP documentation. Do not copy an old configuration block blindly: package names, environment variables, and extension fields must match the current official release.
+Choose **Add Extension** → **Command-Line Extension**. Use these values:
 
-- Goose extensions: https://block.github.io/goose/docs/getting-started/using-extensions/
-- Cancore MCP SDK: https://docs.cancore.io/sdk/mcp/
+- Name: `Cancore MCP`
+- Command: `npx`
+- Arguments: `-y`, `@cancore/mcp`
+- Timeout: `300` seconds (or a value appropriate to your connection)
+- Environment variables:
+  - `CANCORE_API_URL` = `https://api.cancore.io`
+  - `CANCORE_APP_URL` = `https://cancore.io`
+
+The server uses stdio transport. Do not wrap it in a shell script that writes status messages to stdout; stdout is reserved for MCP protocol messages.
+
+## 3. Optional YAML configuration
+
+Goose's macOS/Linux config file is normally `~/.config/goose/config.yaml`. Windows uses `%APPDATA%\\Block\\goose\\config\\config.yaml`. You can add an extension entry like this, adapting the indentation if merging into an existing file:
+
+```yaml
+extensions:
+  cancore:
+    name: Cancore MCP
+    cmd: npx
+    args:
+      - -y
+      - "@cancore/mcp"
+    envs:
+      CANCORE_API_URL: "https://api.cancore.io"
+      CANCORE_APP_URL: "https://cancore.io"
+    enabled: true
+    type: stdio
+    timeout: 300
+```
+
+Prefer the interactive `goose configure` flow if you are unfamiliar with YAML. Do not overwrite your entire Goose configuration file.
 
 ## 4. Validate safely
 
 1. Restart or reload Goose after changing provider or extension settings.
-2. Confirm Goose can respond using the local Qwen model.
+2. Confirm Goose responds using the local Qwen model.
 3. Confirm the Cancore MCP extension starts without errors.
-4. Begin with read-only or low-risk tools, if available.
-5. Do not approve a write, transaction, signature, or permission change until you understand exactly what it will do.
+4. Start with a read-only status/list operation where appropriate.
+5. Review every proposed operation in the Cancore wallet before approving it.
 
-## Troubleshooting
+## Model limitations
 
-- **Model unavailable:** run `ollama list`, verify Ollama is running, and check the selected model identifier.
-- **MCP process fails to start:** verify the runtime required by the current Cancore installation instructions, check the package name, and inspect Goose's extension logs.
-- **Tool calls are unreliable:** a 3B model may not reliably follow complex tool schemas. Try simpler prompts, keep the task narrow, and verify every proposed action manually.
+Qwen 2.5:3B is a small model. Tool selection and structured argument generation may be less reliable than with larger models. Keep prompts narrow and verify every argument, amount, network, and destination yourself.
+
+References:
+- [Goose provider setup](https://goose-docs.ai/docs/getting-started/providers/)
+- [Goose extensions](https://goose-docs.ai/docs/getting-started/using-extensions/)
+- [Goose configuration files](https://goose-docs.ai/docs/guides/config-files/)
