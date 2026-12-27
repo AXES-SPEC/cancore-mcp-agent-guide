@@ -12,7 +12,7 @@ A cross-platform, practical guide to connecting Cancore MCP to a local AI agent 
 
 ## Documentation
 
-- [Installation](docs/INSTALLATION.md)
+- [Quick setup and installation](docs/INSTALLATION.md) — automated Debian 13 setup, with manual instructions for other platforms
 - [Goose configuration](docs/GOOSE-CONFIGURATION.md)
 - [Cancore MCP connection](docs/CANCORE-CONNECTION.md)
 - [Security](docs/SECURITY.md)
